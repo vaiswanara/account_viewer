@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="te">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="e-Samsara" />
+  <meta name="description" content="Senior-friendly Telugu & English account viewer for e-Samsara JSON exports" />
+  <title>e-Samsara</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body class="font-large">
+  <!-- Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <!-- Clickable Logo: Hard Refresh + Fetch Fresh Copy from URL -->
+        <button type="button" class="brand-btn" id="btn-logo-refresh" title="Hard refresh & fetch latest data">
+          <img src="./icon-192.png" alt="Appa Accounts" class="brand-logo" id="brand-logo-img" />
+          <div class="brand-text">
+            <h1 class="brand-title" id="ui-app-title">e-Samsara</h1>
+          </div>
+        </button>
+      </div>
+
+      <div class="header-controls">
+        <div class="font-group" role="group" aria-label="Font size">
+          <button type="button" class="ctrl-btn font-btn" id="btn-font-dec" title="Smaller text">A-</button>
+          <button type="button" class="ctrl-btn font-btn" id="btn-font-inc" title="Larger text">A+</button>
+        </div>
+        <button type="button" class="ctrl-btn icon-btn" id="btn-print" aria-label="Print" title="Print A4 Statement">🖨️</button>
+        <!-- Mobile Sidebar Toggle Button (Right Side) -->
+        <button type="button" class="ctrl-btn menu-btn" id="btn-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar Backdrop (for mobile drawer) -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <!-- Main App Shell (Sidebar + Content) -->
+  <div class="app-shell">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-head">
+        <span class="sidebar-heading" id="ui-menu-heading">మెనూ</span>
+        <button type="button" class="sidebar-close-btn" id="btn-sidebar-close" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical">
+        <button type="button" class="side-tab active" role="tab" aria-selected="true" data-tab="summary" id="tab-summary">
+          <span class="tab-icon">🏠</span>
+          <span class="tab-label" id="lbl-tab-summary">సారాంశం</span>
+        </button>
+        <button type="button" class="side-tab" role="tab" aria-selected="false" data-tab="banks" id="tab-banks">
+          <span class="tab-icon">🏦</span>
+          <span class="tab-label" id="lbl-tab-banks">బ్యాంక్ &amp; నగదు</span>
+          <span class="tab-count" id="cnt-banks">0</span>
+        </button>
+        <button type="button" class="side-tab" role="tab" aria-selected="false" data-tab="investments" id="tab-investments">
+          <span class="tab-icon">💰</span>
+          <span class="tab-label" id="lbl-tab-investments">పెట్టుబడులు / FD</span>
+          <span class="tab-count" id="cnt-investments">0</span>
+        </button>
+        <button type="button" class="side-tab" role="tab" aria-selected="false" data-tab="dues" id="tab-dues">
+          <span class="tab-icon">📋</span>
+          <span class="tab-label" id="lbl-tab-dues">బాకీలు &amp; అప్పులు</span>
+          <span class="tab-count" id="cnt-dues">0</span>
+        </button>
+        <button type="button" class="side-tab" role="tab" aria-selected="false" data-tab="contacts" id="tab-contacts">
+          <span class="tab-icon">📞</span>
+          <span class="tab-label" id="lbl-tab-contacts">సంప్రదింపులు</span>
+          <span class="tab-count" id="cnt-contacts">0</span>
+        </button>
+
+        <div class="sidebar-divider"></div>
+
+        <button type="button" class="side-tab" role="tab" aria-selected="false" data-tab="settings" id="tab-settings">
+          <span class="tab-icon">⚙️</span>
+          <span class="tab-label" id="lbl-tab-settings">సెట్టింగ్స్</span>
+        </button>
+
+        <div class="sidebar-divider"></div>
+
+        <button type="button" class="side-tab" id="btn-lang" aria-label="Switch Language">
+          <span class="tab-icon">🌐</span>
+          <span class="tab-label" id="lbl-lang-switch">English</span>
+        </button>
+        <button type="button" class="side-tab" id="btn-theme" aria-label="Toggle dark mode">
+          <span class="tab-icon" id="theme-icon">🌙</span>
+          <span class="tab-label" id="lbl-theme-switch">డార్క్ మోడ్</span>
+        </button>
+        <button type="button" class="side-tab" id="btn-lock-now" aria-label="Lock app" hidden>
+          <span class="tab-icon">🔒</span>
+          <span class="tab-label" id="lbl-lock-now">లాక్ చేయండి</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer" id="sidebar-updated-info"></div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Hidden Global File Input -->
+      <input type="file" id="json-file-input" accept=".json,application/json" hidden />
+
+      <!-- Search Bar (hidden on Settings and Welcome screen) -->
+      <div class="search-wrap" id="search-wrap" hidden>
+        <span class="search-icon">🔍</span>
+        <input type="search" id="search-input" class="search-input" placeholder="బ్యాంక్, FD, నామినీ లేదా పేరు వెతకండి..." />
+        <button type="button" class="search-clear" id="btn-clear-search" hidden aria-label="Clear search">✕</button>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="loading-banner" class="loading-banner" hidden>
+        <span class="spinner"></span>
+        <span id="ui-loading-text">కొత్త వివరాలు లోడ్ అవుతున్నాయి...</span>
+      </div>
+
+      <!-- Tab Panels -->
+      <section id="panel-summary" class="tab-panel active" role="tabpanel" aria-labelledby="tab-summary"></section>
+      <section id="panel-banks" class="tab-panel" role="tabpanel" aria-labelledby="tab-banks" hidden></section>
+      <section id="panel-investments" class="tab-panel" role="tabpanel" aria-labelledby="tab-investments" hidden></section>
+      <section id="panel-dues" class="tab-panel" role="tabpanel" aria-labelledby="tab-dues" hidden></section>
+      <section id="panel-contacts" class="tab-panel" role="tabpanel" aria-labelledby="tab-contacts" hidden></section>
+
+      <!-- Settings Panel (URL Setup, Local Upload, Display Options) -->
+      <section id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="section-card">
+          <div class="section-header">
+            <h2 class="section-title">⚙️ <span id="ui-settings-title">సెట్టింగ్స్ &amp; డేటా సోర్స్</span></h2>
+          </div>
+
+          <!-- Google Drive / GitHub URL Card -->
+          <div class="settings-block">
+            <h3 class="settings-subtitle">☁️ <span id="ui-url-title">Google Drive / GitHub JSON లింక్</span></h3>
+            <p class="settings-hint" id="ui-url-hint">
+              ఇక్కడ JSON ఫైల్ లింక్ ఒక్కసారి సేవ్ చేస్తే చాలు. యాప్ తెరిచినప్పుడల్లా మరియు లోగోపై నొక్కినప్పుడల్లా తాజా వివరాలు ఆటోమేటిక్‌గా వస్తాయి.
+            </p>
+            <input
+              type="url"
+              id="input-source-url"
+              class="big-input btn-full"
+              placeholder="https://raw.githubusercontent.com/... లేదా Google Drive share link"
+              autocomplete="off"
+              inputmode="url"
+            />
+            <div class="settings-btn-row">
+              <button type="button" class="btn-primary btn-big" id="btn-save-fetch-url">
+                💾 <span id="ui-btn-save-fetch">సేవ్ చేసి డేటా తెచ్చుకోండి</span>
+              </button>
+              <button type="button" class="btn-outline" id="btn-hard-refresh-settings">
+                🔄 <span id="ui-btn-refresh-now">ఇప్పుడు రిఫ్రెష్ చేయండి</span>
+              </button>
+            </div>
+            <div id="url-status-box" class="alert-box" hidden></div>
+            <p class="settings-note" id="ui-url-tip">
+              💡 చిట్కా: <strong>GitHub Raw లింక్</strong> చాలా సులభంగా మరియు ఎప్పుడూ పనిచేస్తుంది. Google Drive అయితే లింక్‌ను "Anyone with the link" అని సెట్ చేయాలి (కొన్ని బ్రౌజర్లలో Drive CORS పరిమితి ఉండవచ్చు).
+            </p>
+          </div>
+
+          <!-- Local JSON Upload Card -->
+          <div class="settings-block">
+            <h3 class="settings-subtitle">📂 <span id="ui-local-title">ఫోన్ / కంప్యూటర్ నుండి JSON అప్‌లోడ్</span></h3>
+            <p class="settings-hint" id="ui-local-hint">
+              లింక్ లేకపోతే లేదా ఆఫ్‌లైన్‌లో ఉంటే, ఇక్కడి నుండి JSON ఫైల్‌ను నేరుగా ఎంచుకోవచ్చు.
+            </p>
+            <div class="drop-zone" id="drop-zone" role="button" tabindex="0">
+              <div class="drop-icon">📄</div>
+              <div class="drop-title" id="ui-drop-title">JSON ఫైల్ ఎంచుకోవడానికి ఇక్కడ నొక్కండి</div>
+              <div class="drop-sub" id="ui-drop-sub">Plain JSON, Encrypted Handover JSON, లేదా Investments JSON</div>
+            </div>
+            <button type="button" class="btn-secondary btn-big btn-full" id="btn-choose-file">
+              📁 <span id="ui-btn-choose">JSON ఫైల్ ఎంచుకోండి</span>
+            </button>
+          </div>
+
+          <!-- Password Unlock Box (only if encrypted JSON is loaded) -->
+          <div id="unlock-box" class="unlock-box" hidden>
+            <div class="unlock-file-name" id="unlock-file-name"></div>
+            <p class="unlock-hint" id="ui-unlock-hint">ఈ ఫైల్ పాస్‌వర్డ్‌తో సురక్షితం చేయబడింది. దయచేసి పాస్‌వర్డ్ నమోదు చేయండి:</p>
+            <div class="pw-row">
+              <input type="password" id="unlock-password" class="big-input" placeholder="పాస్‌వర్డ్" autocomplete="current-password" />
+              <button type="button" class="btn-secondary" id="btn-toggle-pw">👁️</button>
+            </div>
+            <button type="button" class="btn-primary btn-big btn-full" id="btn-unlock-submit">
+              🔓 <span id="ui-btn-unlock">తెరవండి</span>
+            </button>
+          </div>
+
+          <div id="import-error" class="alert-box alert-error" role="alert" hidden></div>
+
+          <!-- App PIN Lock Card -->
+          <div class="settings-block">
+            <h3 class="settings-subtitle">🔐 <span id="ui-pin-title">యాప్ లాక్ (PIN)</span></h3>
+            <p class="settings-hint" id="ui-pin-hint">
+              ఫోన్ వేరెవరికైనా ఇచ్చినా ఖాతా వివరాలు కనిపించకుండా 4–6 అంకెల PIN పెట్టుకోవచ్చు (ఐచ్ఛికం).
+            </p>
+            <div class="pw-row">
+              <input type="password" id="input-pin-new" class="big-input" inputmode="numeric" maxlength="6" placeholder="కొత్త PIN (4–6 అంకెలు)" autocomplete="off" />
+              <input type="password" id="input-pin-confirm" class="big-input" inputmode="numeric" maxlength="6" placeholder="మళ్లీ నమోదు" autocomplete="off" />
+            </div>
+            <div class="settings-btn-row">
+              <button type="button" class="btn-primary" id="btn-save-pin">🔒 <span id="ui-btn-save-pin">PIN సేవ్ చేయండి</span></button>
+              <button type="button" class="btn-danger-soft" id="btn-remove-pin" hidden>🔓 <span id="ui-btn-remove-pin">PIN తొలగించు</span></button>
+            </div>
+            <div id="pin-status-box" class="alert-box" hidden></div>
+          </div>
+
+          <!-- Current Data Info & Danger Actions -->
+          <div class="settings-block">
+            <h3 class="settings-subtitle">ℹ️ <span id="ui-data-info-title">ప్రస్తుత డేటా వివరాలు</span></h3>
+            <div id="settings-data-info" class="info-box"></div>
+            <div class="settings-btn-row" style="margin-top:14px;">
+              <button type="button" class="btn-danger-soft" id="btn-clear-data">
+                🗑️ <span id="ui-btn-clear">సేవ్ చేసిన డేటా తొలగించు</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Status / Last Updated & Mask Switch (moved to footer per user request) -->
+      <div class="status-strip status-strip-bottom" id="status-strip" hidden>
+        <div class="status-meta" id="meta-strip"></div>
+        <div class="status-actions">
+          <label class="mask-switch-mini" for="chk-mask-accounts">
+            <input type="checkbox" id="chk-mask-accounts" checked />
+            <span class="switch-slider"></span>
+            <span class="switch-text" id="lbl-mask-mode">అకౌంట్ నంబర్ దాచు</span>
+          </label>
+        </div>
+      </div>
+
+      <footer class="app-footer">
+        <p id="ui-footer-text">e-Samsara • సురక్షిత ఆఫ్‌లైన్ ఖాతాల వీక్షణి</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- App PIN Lock Overlay (shown only when PIN is enabled) -->
+  <div id="app-lock-overlay" class="lock-overlay" hidden>
+    <div class="lock-card">
+      <img src="./icon-192.png" alt="e-Samsara" class="lock-logo" />
+      <h2 id="ui-lock-title">🔒 యాప్ లాక్ చేయబడింది</h2>
+      <p id="ui-lock-subtitle">కొనసాగడానికి మీ PIN నమోదు చేయండి</p>
+      <div class="pw-row">
+        <input type="password" id="lock-pin-input" class="big-input lock-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
+        <button type="button" class="btn-secondary" id="btn-toggle-lock-pin" aria-label="Show or hide PIN">👁️</button>
+      </div>
+      <button type="button" class="btn-primary btn-big btn-full" id="btn-unlock-app">
+        🔓 <span id="ui-btn-unlock-app">తెరవండి</span>
+      </button>
+      <div id="lock-error-box" class="alert-box alert-error" hidden></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Tally-style Black & White A4 Print Report (hidden on screen, shown only when printing) -->
+  <div id="print-report" class="print-only" aria-hidden="true"></div>
+
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+
+</html>
