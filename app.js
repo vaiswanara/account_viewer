@@ -571,6 +571,25 @@
     return g.includes("capital account") || g.includes("reserves & surplus");
   }
 
+  function dedupeInvestments(rawList) {
+    const list = Array.isArray(rawList) ? rawList : [];
+    const seenIds = new Set();
+    list.forEach((inv) => {
+      if (inv && inv.source !== "deposit_projections" && inv.id) {
+        seenIds.add(String(inv.id).trim().toLowerCase());
+      }
+    });
+    return list.filter((inv) => {
+      if (!inv) return false;
+      if (inv.source === "deposit_projections") {
+        const m = String(inv.notes || "").match(/\[INV:([^\]]+)\]/i);
+        if (m && seenIds.has(m[1].trim().toLowerCase())) return false;
+      }
+      const amt = safeFloat(inv.principal) > 0 ? safeFloat(inv.principal) : safeFloat(inv.live_ledger_balance);
+      return Math.abs(amt) >= 0.01;
+    });
+  }
+
   function renderAll() {
     const data = state.snapshot;
     const companyTitle = (data && data.company) || "e-Samsara";
@@ -592,9 +611,7 @@
 
     const isNonZero = (val) => Math.abs(safeFloat(val)) >= 0.01;
     const banks = (data.cash_and_bank || []).filter((b) => isNonZero(b.balance));
-    const invs = (data.investments || []).filter((inv) =>
-      isNonZero(safeFloat(inv.principal) > 0 ? inv.principal : inv.live_ledger_balance)
-    );
+    const invs = dedupeInvestments(data.investments);
     const recs = (data.receivables || []).filter((r) => isNonZero(r.amount));
     const lias = (data.liabilities || []).filter((l) => !isEquityGroup(l.group) && isNonZero(l.amount));
     const rrules = data.recurring_rules || [];
@@ -635,9 +652,7 @@
     const banks = (data.cash_and_bank || []).filter((b) => isNonZero(b.balance));
     const banksTotal = banks.reduce((sum, b) => sum + safeFloat(b.balance), 0);
 
-    const invs = (data.investments || []).filter((inv) =>
-      isNonZero(safeFloat(inv.principal) > 0 ? inv.principal : inv.live_ledger_balance)
-    );
+    const invs = dedupeInvestments(data.investments);
     const invsTotal = invs
       .filter((i) => !isClosedStatus(i.status))
       .reduce((sum, i) => sum + (safeFloat(i.principal) > 0 ? safeFloat(i.principal) : safeFloat(i.live_ledger_balance)), 0);
@@ -929,16 +944,17 @@
   function renderSummary(data) {
     const s = data.summary || {};
     const nonZeroBanksCount = (data.cash_and_bank || []).filter((b) => Math.abs(safeFloat(b.balance)) >= 0.01).length;
-    const nonZeroInvs = (data.investments || []).filter((i) =>
-      Math.abs(safeFloat(i.principal) > 0 ? safeFloat(i.principal) : safeFloat(i.live_ledger_balance)) >= 0.01
-    );
+    const nonZeroInvs = dedupeInvestments(data.investments);
+    const activeInvsTotal = nonZeroInvs
+      .filter((i) => !isClosedStatus(i.status))
+      .reduce((sum, i) => sum + (safeFloat(i.principal) > 0 ? safeFloat(i.principal) : safeFloat(i.live_ledger_balance)), 0);
     const nonZeroRecsCount = (data.receivables || []).filter((r) => Math.abs(safeFloat(r.amount)) >= 0.01).length;
     const realLias = (data.liabilities || []).filter((l) => !isEquityGroup(l.group) && Math.abs(safeFloat(l.amount)) >= 0.01);
     const realLiasTotal = realLias.reduce((sum, l) => sum + safeFloat(l.amount), 0);
     const realLiasCount = realLias.length;
     const realNetWorth =
       safeFloat(s.total_cash_and_bank) +
-      safeFloat(s.total_investments) +
+      activeInvsTotal +
       safeFloat(s.total_receivables) -
       realLiasTotal;
     const upcoming = (data.upcoming_events || []).slice(0, 6);
@@ -958,7 +974,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">💰 ${esc(t("kpiInvestments"))}</div>
-          <div class="kpi-value">${formatINR(s.total_investments)}</div>
+          <div class="kpi-value">${formatINR(activeInvsTotal)}</div>
           <div class="kpi-sub">${esc(nonZeroInvs.filter((i) => !isClosedStatus(i.status)).length)} ${esc(t("activeCount"))}</div>
         </div>
         <div class="kpi-card">
@@ -1063,10 +1079,7 @@
   }
 
   function renderInvestments(data) {
-    const allInvs = (data.investments || []).filter((inv) => {
-      const amt = safeFloat(inv.principal) > 0 ? safeFloat(inv.principal) : safeFloat(inv.live_ledger_balance);
-      return Math.abs(amt) >= 0.01;
-    });
+    const allInvs = dedupeInvestments(data.investments);
     const filtered = allInvs.filter((inv) => {
       const closed = isClosedStatus(inv.status);
       if (state.invFilter === "active" && closed) return false;

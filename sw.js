@@ -1,4 +1,4 @@
-const CACHE_NAME = "appa-accounts-pwa-v19";
+const CACHE_NAME = "appa-accounts-pwa-v20";
 const ASSETS = [
   "./",
   "./styles.css",
